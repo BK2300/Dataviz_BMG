@@ -1,0 +1,44 @@
+Description
+The main objective of the final project is to demonstrate understanding of the fundamentals of data visualization, data processing, and visual design and apply it in a realistic scenario by developing a series of connected and interactive visual interfaces.
+
+Therefore, your task as a group will be to design and develop an interactive data visualization “solution” based on a multivariate, multidimensional, and spatio-temporal dataset.
+
+You are required to design one particular research question at least one requirement per team member and then connect them all in one coherent storyline. The main goal is for you to demonstrate the focus on a domain specific problem (RQ) and that you have considered different use cases/user tasks to solve in different context situations by framing them as requirements to your interactive visualizations. You are tasked to create a wholehearted user experience, so the project is rounded and doesn't feel 'cut off' in separate isolated solutions.
+
+👉 if you struggle to find a data set please ask for help/support/guidance in finding a dataset that meets these requirements to the lecturer (Alexandra) or the TA (Mona).
+
+1. Project Theme (Why?) [Check the plan “Visualization Models”]
+
+It is not about the dataset, it is about the domain. If you choose a particular dataset, also look for the users of this dataset or literature where the requirements of this particular audience are described.
+
+2. Data (What) [Check the plan “Data Foundations”]
+
+Describe the data characteristics, and among all the dimensions, which ones will you use. Also, describe the amount of data you will be working with and what kind of pre-processing you will need to do to map it into visual encodings. You are expected to work with a dataset complex enough that requires you to apply some data clustering, segmentation, classification, or normalization.
+
+An example of a complex dataset would be the World Values Surveys (https://www.worldvaluessurvey.org/WVSDocumentationWV7.jsp).
+
+3. Model Design (How) [Check the plans: “Color and Perception”,“Geospatial Visualization”, “Temporal Visualization”, and other techniques]
+
+Describe the visual mappings. Why and how will you use the visual variables/marks, color, and layout. Create comparative sketches of interactive views (e.g., treemap, heatmap, scatter plot, summary dashboard). Use the Five Design Sheets methodology as a basis: https://fds-design.github.io/
+Each view should highlight a different aspect of the domain and domain problem.
+The dialog (interactivity) among the tool and the user and the different views should be intuitive and clear across them. Views should be connected so that, if the user filter one view, all the other views are updated accordingly.
+Implement features such as brushing, filters, and visual queries for dynamic exploration.
+Ensure accessibility in your solution to a wide variety of audience: vision impairments, visual literacy, age group, etc.
+4. Documentation
+
+Submit a short report (max. 2 - 4 pages double column) including:
+
+Introduction and motivation, including the specific requirements and tasks that your visualization solution addresses. Add the domain description/project theme/Why?, and the research question/s (if they should have both RQ and requirements)
+Design process and methods: Choice of visualization model/approach, and a description of the timeline of events, eg “we did this, then this, then we went back to this..., we explored alternative ways to visualize”, etc. using these methodologies.
+Design rationale: what were the criteria to choose a particular visualization technique over other alternatives (mention at least one other alternative visualization technique). Justify how does it fit into the whole picture. If you need to implement two different views to respond a particular requirement, please justify very well its necessity and whether there is not any other alternative technique that can solve the same requirement.
+Background or related work: add a short column section describing the most important references that justify your design choices
+Data preprocessing steps: name the data processing techniques used for the data manipulation and describe briefly in one sentence how you use them, only if you use them in a non-standard way. For example: “we use data segmentation and normalization of x,y,z, to separate and compare the most salient changes.”
+Use cases: show one or more examples of use and what kind of insights where possible through the use of your tool. Add at least one snapshot showing the findings.
+Conclusions: what did you learn and how would you foresee the project could develop further in the future.
+5. Submission Format
+
+Upload to DigitalEksam.
+PDF report
+A zipped folder containing all files for the recipient to open and run your code. Optionally, you could add a GitHub repository link (code + snapshots) as part of your PDF report.
+Short video demo of your prototype, maximum four minutes.
+Deadline: 22nd of December, 8:00 AM
