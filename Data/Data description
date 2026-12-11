@@ -1,9 +1,16 @@
+1. Selection
 We plan to select a dataset from the UCI Machine Learning Repository and use visualizations
     to explore patterns and relationships in the data.
 
 Link: https://archive.ics.uci.edu/
 
+2. Cleaning Pipeline/Tiers
+For the cleaning process, we use DataBricks Medallion Architecture, for easier reprocessing and clear seperation.
+* Bronze
+* Silver
+* Gold 
 
+3. EDA
 
 
 
