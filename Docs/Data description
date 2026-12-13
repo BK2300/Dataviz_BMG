@@ -16,13 +16,14 @@ Dataset link: https://archive.ics.uci.edu/dataset/501/beijing+multi+site+air+qua
 2. Cleaning Pipeline/Tiers
 For the cleaning process, we use DataBricks Medallion Architecture, for easier reprocessing and clear seperation.
     Source: https://www.databricks.com/blog/what-is-medallion-architecture
-* Bronze
-* Silver
-* Gold
+* Bronze: Keep the 12 original station CSVs unchanged and document their source. Inspect the files for measurement coverage, duplicate station-hour records, and gaps in the hourly timeline.
+output: The original station files and a bronze EDA notebook.
 
-3. EDA
+* Silver: Combine the station files into one dataset with one record per station and hour. Build a timestamp from the date and hour columns, check for duplicate station-hour pairs, and validate measurement types and units. Preserve missing readings as missing and document how flagged values are handled. Keep all six pollutants and the meteorological fields.
+output: A cleaned station-hour dataset and a notebook documenting the validation and cleaning steps.
 
-
+* Gold: Prepare summaries for each pollutant by station, season, and hour of day. For example, calculate the median hourly concentration and include the number of available and expected readings for each group. Keep concentration units and coverage information with the summaries so users can interpret the comparisons.
+output: Analysis-ready tables for the interactive visualization.
 
 
 
