@@ -1,0 +1,59 @@
+*{box-sizing:border-box}
+body{margin:0;font:16px Arial,sans-serif}
+[hidden]{display:none!important}
+#shell{--bg:#f5f8fa;--card:white;--ink:#193648;--muted:#48606e;--line:#cbdade;--a:#007873;--b:#ae4707;--good:#16703c;--bad:#b12936;--wash:#e7f2f2;min-height:100vh;background:var(--bg);color:var(--ink)}
+#shell.dark{--bg:#101c27;--card:#172a38;--ink:#e9f4fb;--muted:#c0d2df;--line:#43596b;--a:#53daca;--b:#ffac72;--good:#83e5a5;--bad:#ff9292;--wash:#213945}
+#shell.accessible{--a:#005eaa;--b:#a64a00;--good:var(--a);--bad:var(--b)}
+#shell.dark.accessible{--a:#74c5ff;--b:#ffbf56}
+header,nav,footer,.scores,.switch label{display:flex;align-items:center}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:0 4%;gap:22px;flex-wrap:wrap}
+header strong{font-size:22px;color:var(--a)}
+header small{display:block;font-size:12px}
+a,.A,.kicker{color:var(--a);text-decoration:none;font-weight:bold}
+.B{color:var(--b)}.higher{color:var(--bad)}.lower{color:var(--good)}
+nav{margin:auto}
+nav a{padding:24px 18px;color:var(--muted)}
+nav .active,nav a:hover,.step:hover{color:var(--a);background:var(--wash);box-shadow:inset 0 -3px var(--a)}
+.switch label{gap:7px;cursor:pointer;font-size:14px;font-weight:bold}
+.switch input{appearance:none;cursor:pointer;background:var(--muted);width:38px;height:22px;border-radius:20px;padding:3px}
+.switch input:before{content:'';display:block;width:16px;height:16px;border-radius:50%;background:var(--card)}
+.switch input:checked{background:var(--a)}.switch input:checked:before{margin-left:16px}
+main{width:93%;max-width:1530px;margin:auto;padding:20px 0}
+h1{font-size:clamp(23px,2vw,32px);max-width:1170px;margin:12px 0;letter-spacing:-.6px}
+h2{font-size:20px;margin:6px 0}
+p,small,#coverage{color:var(--muted);line-height:1.45}
+p{margin:8px 0 15px}
+.kicker{font-size:13px;letter-spacing:1.5px}
+.grid,.minis,#filters{display:grid;grid-auto-rows:max-content;gap:18px;grid-template-columns:1.15fr 1fr}
+#OverviewPage .grid{grid-template-columns:2.1fr 1fr}
+.minis{grid-template-columns:repeat(3,1fr)}
+.minis>div,.step{display:block;border-top:1px solid var(--line);padding-top:13px;min-width:0}
+article{min-width:0;background:var(--card);padding:18px 22px;border:1px solid var(--line);border-radius:4px;overflow-x:auto;min-height:max-content}
+.note{padding:15px;background:var(--wash);border-left:3px solid var(--a)}
+#filters{grid-template-columns:repeat(6,1fr) auto;align-items:end;gap:12px;background:var(--wash);padding:12px;margin-bottom:12px}
+#filters>div{min-width:0}#filters label,#coverage{font-size:14px;font-weight:bold;display:block;margin-bottom:5px}
+#filters .Select-control,#filters .Select-menu-outer,#filters .Select-menu,#filters .Select-value{background:var(--card);border-color:var(--line)}
+#filters .Select-value-label,#filters .VirtualizedSelectOption{color:var(--ink)!important}
+#filters .VirtualizedSelectFocusedOption{background:var(--wash)}
+button,footer a{border:1px solid var(--a);padding:9px 16px;font-weight:bold;background:var(--a);color:var(--card);border-radius:4px;cursor:pointer}
+.scores,footer{justify-content:space-between;border-top:1px solid var(--line);padding:18px 0}
+.scores{border-bottom:1px solid var(--line);margin-bottom:20px}
+.scores>div:last-child{text-align:right}
+footer{margin-top:22px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:22px 0}
+td,th{border-bottom:1px solid var(--line);padding:13px 5px;text-align:right}
+td:first-child,th:first-child{text-align:left}
+#target label{margin-right:15px}
+@media(max-width:1100px){
+ header{padding:12px;gap:10px;justify-content:space-between}nav{width:100%;order:4;justify-content:center}nav a{padding:10px}
+ #filters{grid-template-columns:repeat(3,1fr)}.grid,#OverviewPage .grid{grid-template-columns:1fr}}
+@media(max-width:690px){
+ .minis,#filters{grid-template-columns:repeat(2,1fr)}nav a{font-size:13px;padding:8px 5px}
+ article{padding:10px}header>div:first-child{width:100%}.switch label{font-size:13px}}
+@media(max-width:530px){.minis{grid-template-columns:1fr}}
+.minis .dash-graph{min-height:175px!important}
+#map{height:435px}
+#daily{height:305px}
+#weather,#shares{height:365px}
+#gap{height:245px}
+#months{height:300px}
