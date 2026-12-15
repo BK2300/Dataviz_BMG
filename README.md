@@ -12,12 +12,13 @@ A group project for the Data Visualization course at SDU. We are exploring
 how historical PM2.5 concentrations varied across Beijing’s monitoring
 stations, seasons, and hours of the day.
 
-## Motivation
+## Motivation & Audience
 
-Our intended user is an air-quality analyst comparing monitoring sites.
-The analyst wants to see whether stations follow similar daily patterns,
-identify where those patterns differ, and check whether missing readings
-affect the comparison.
+We design for air-quality planners preparing a historical briefing for 
+the Beijing Municipal Ecology and Environment Bureau. They need to identify
+which daily pollution patterns recur across monitoring sites and which are specific
+to particular stations or seasons. The visualization helps them select patterns
+and exceptions for follow-up and assess how much monitoring data supports each comparison.
 
 ## Proposed research question
 
