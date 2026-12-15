@@ -1,0 +1,29 @@
+1. Data Selection
+
+We selected the Beijing Multi-Site Air Quality dataset from the UCI Machine Learning Repository.
+The air quality measurements were collected by the Beijing Municipal Environmental Monitoring Center,
+while the meteorological data originates from the China Meteorological Administration.
+The dataset contains 420,768 hourly observations from 12 monitoring stations across Beijing,
+covering the period from March 2013 to February 2017. It includes six air pollutants and
+six meteorological variables.
+We selected this dataset due to its reliable data sources, high data completeness and multivariate,
+multidimensional and spatio-temporal characteristics. These qualities align with our exam requirements and
+allow us to investigate relationships between air pollution, geographical locations and weather conditions.
+
+Dataset link: https://archive.ics.uci.edu/dataset/501/beijing+multi+site+air+quality+data
+
+
+2. Cleaning Pipeline/Tiers
+For the cleaning process, we use DataBricks Medallion Architecture, for easier reprocessing and clear seperation.
+    Source: https://www.databricks.com/blog/what-is-medallion-architecture
+* Bronze: Keep the 12 original station CSVs unchanged and document their source. Inspect the files for measurement coverage, duplicate station-hour records, and gaps in the hourly timeline.
+output: The original station files and a bronze EDA notebook.
+
+* Silver: Combine the station files into one dataset with one record per station and hour. Build a timestamp from the date and hour columns, check for duplicate station-hour pairs, and validate measurement types and units. Preserve missing readings as missing and document how flagged values are handled. Keep all six pollutants and the meteorological fields.
+output: A cleaned station-hour dataset and a notebook documenting the validation and cleaning steps.
+
+* Gold: Prepare summaries for each pollutant by station, season, and hour of day. For example, calculate the median hourly concentration and include the number of available and expected readings for each group. Keep concentration units and coverage information with the summaries so users can interpret the comparisons.
+output: Analysis-ready tables for the interactive visualization.
+
+
+
