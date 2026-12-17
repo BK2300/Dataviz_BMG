@@ -235,3 +235,62 @@ def scatter(days, pol, name, c):
     f.update_xaxes(title=f"Temperature at {name} (°C)")
     f.update_yaxes(title=f"{pol} (µg/m³)")
     return f
+
+def gold_profile(rows, season, focus_hour, c):
+    """Plot the historical hourly profile for one station and pollutant."""
+    fig = chart(c, height=365)
+
+    # Give each season a distinct line style.
+    season_styles = {
+        "Spring": "solid",
+        "Summer": "dash",
+        "Autumn": "dashdot",
+        "Winter": "dot",
+    }
+
+    for season_name, line_style in season_styles.items():
+        # Sort by hour so the line connects from midnight to 23:00.
+        profile = rows[rows["season"] == season_name].sort_values("hour")
+        highlighted = season == "All seasons" or season == season_name
+
+        # Pass the quartiles and coverage counts to the hover label.
+        hover_values = profile[
+            [
+                "q1_concentration",
+                "q3_concentration",
+                "valid_readings",
+                "expected_readings",
+                "coverage_pct",
+            ]
+        ].to_numpy()
+
+        fig.add_trace(
+            go.Scatter(
+                x=profile["hour"],
+                y=profile["median_concentration"],
+                name=season_name,
+                mode="lines",
+                line=dict(
+                    color=c["a"] if highlighted else c["ink"],
+                    dash=line_style,
+                    width=3 if highlighted else 2,
+                ),
+                opacity=1 if highlighted else 0.55,
+                customdata=hover_values,
+                hovertemplate=(
+                    f"{season_name} · %{{x:02.0f}}:00"
+                    "<br>Median: %{y:.1f} µg/m³"
+                    "<br>Middle 50%: %{customdata[0]:.1f}–%{customdata[1]:.1f} µg/m³"
+                    "<br>Readings: %{customdata[2]:.0f} / %{customdata[3]:.0f}"
+                    "<br>Coverage: %{customdata[4]:.1f}%"
+                    "<extra></extra>"
+                ),
+            )
+        )
+
+    # Mark the hour selected in the dashboard controls.
+    fig.add_vline(x=focus_hour, line_dash="dot", line_color=c["ink"])
+    fig.update_xaxes(title_text="Hour of day", range=[0, 23], dtick=3)
+    fig.update_yaxes(title_text="Median concentration (µg/m³)")
+
+    return fig

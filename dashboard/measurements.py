@@ -24,6 +24,10 @@ data = pd.read_csv(
     usecols=columns,
     parse_dates=["timestamp"],
 )
+# Load the precomputed profiles once when Dash starts.
+gold_profiles = pd.read_csv(
+    ROOT / "Data" / "gold" / "beijing_hourly_seasonal_profiles.csv"
+)
 data["season"] = data.month.map(
     {
         3: "Spring",
