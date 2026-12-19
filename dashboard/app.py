@@ -2,7 +2,7 @@ from dash import Dash, Input, Output, State, dcc, html
 import numpy as np
 import models
 import charts
-from measurements import POLLUTANTS, STATIONS, SEASONS, compare, matched
+from measurements import POLLUTANTS, STATIONS, SEASONS, compare, matched, gold_profiles
 
 app = Dash(__name__, title="Beijing Air")
 pages = ["Overview", "Where", "When", "What", "Explore"]
@@ -137,6 +137,20 @@ where = section(
             html.H2("Across the day"),
             graph("daily"),
         ),
+    ),
+    card(
+        html.H2(id="goldProfileTitle"),
+        html.P("Historical baseline for March 2013 through February 2017."),
+        dcc.RadioItems(
+            options=[
+                {"label": "Station A", "value": "A"},
+                {"label": "Station B", "value": "B"},
+            ],
+            value="A",
+            id="goldProfileStation",
+            inline=True,
+        ),
+        graph("goldProfile"),
     ),
 )
 when = section(
@@ -447,6 +461,31 @@ def explore_reading(first, second, pol, season, year, hour, variable, click, dar
     return (scatter, f"{pol} · {hour:02}:00 · {len(dates)} paired days", waterfall,
             f"SHAP · {station} · {date}", summary, info)
 
+@app.callback(
+    Output("goldProfileTitle", "children"),
+    Output("goldProfile", "figure"),
+    Input("first", "value"),
+    Input("second", "value"),
+    Input("pollutant", "value"),
+    Input("season", "value"),
+    Input("hour", "value"),
+    Input("goldProfileStation", "value"),
+    Input("dark", "value"),
+    Input("accessible", "value"),
+)
+def refresh_gold_profile(first, second, pollutant, season, hour, side, dark, accessible):
+    # Use the station already selected in the main dashboard controls.
+    station = first if side == "A" else second
+
+    # Keep all seasons so the chart can highlight the selected one.
+    rows = gold_profiles[
+        (gold_profiles["station"] == station)
+        & (gold_profiles["pollutant"] == pollutant)
+    ]
+
+    colors = charts.palette(dark, accessible)
+    title = f"Typical day by season · {station} · {pollutant}"
+    return title, charts.gold_profile(rows, season, hour, colors)
 
 if __name__ == "__main__":
     app.run(debug=False)

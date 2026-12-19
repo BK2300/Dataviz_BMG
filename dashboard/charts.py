@@ -10,16 +10,16 @@ districts = json.loads(
 
 def palette(dark, accessible):
     if dark:
-        a, b = "#88baff", "#ffa36b"
+        a, b = "#53daca", "#ffac72"
         ink, grid, card = "#e9f4fb", "#43596b", "#172a38"
         if accessible:
-            a, b = "#65c5f6", "#E69F00"
+            a, b = "#74c5ff", "#ffbf56"
     else:
-        a, b = "#235fa7", "#b44b12"
+        a, b = "#007873", "#ae4707"
         ink, grid, card = "#1b3646", "#d5e0e5", "#ffffff"
         if accessible:
-            a, b = "#0072B2", "#D55E00"
-    return dict(a=a, b=b, ink=ink, grid=grid, card=card, patterns=bool(accessible), dark=bool(dark))
+            a, b = "#005eaa", "#a64a00"
+    return dict(a=a, b=b, ink=ink, grid=grid, card=card, patterns=accessible)
 
 
 def chart(c, height=300):
@@ -41,12 +41,7 @@ def chart(c, height=300):
 
 def seasonal(pol, c):
     v = overview[pol]
-    colors = ["#369452", "#eab729", "#db661b", "#428ad6"]
-    if c["dark"]:
-        colors = ["#74ce83", "#ffda50", "#ff923f", "#81c5ff"]
-    if c["patterns"]:
-        peak = "#00d7ff" if c["dark"] else "#00bcff"
-        colors = [peak if x == v.max() else c["card"] for x in v]
+    colors = [c["a"] if x == v.max() else c["grid"] for x in v]
     f = chart(c, 175)
     f.add_bar(
         x=v.index,
@@ -58,8 +53,7 @@ def seasonal(pol, c):
         hovertemplate="%{x} · %{y} µg/m³<extra></extra>",
     )
     if c["patterns"]:
-        f.update_traces(marker_pattern_shape=["" if x == v.max() else "/" for x in v],
-                        marker_pattern_fgcolor=c["ink"], marker_pattern_fillmode="overlay")
+        f.update_traces(marker_pattern_shape=["/" if x == v.max() else "" for x in v])
     f.update_yaxes(visible=False, range=[0, v.max() * 1.25])
     return f
 
@@ -78,17 +72,18 @@ def station_map(a, b, c):
             fillcolor="rgba(112,154,168,.09)",
             hoverinfo="skip",
         )
-    # Draw the selected sites last so nearby markers cannot cover them.
-    names = [name for name in STATIONS if name not in (a, b)] + [a, b]
-    for name in names:
-        x, y = STATIONS[name]
+    for name, (x, y) in STATIONS.items():
         color = c["a"] if name == a else c["b"] if name == b else "#8095a1"
         selected = name in (a, b)
+        position = "bottom center" if name == b else "top center"
         f.add_scatter(
             x=[x],
             y=[y],
-            mode="markers",
+            mode="markers+text",
             customdata=[name],
+            text=[name if selected else ""],
+            textposition=position,
+            textfont=dict(size=14, color=c["ink"]),
             marker=dict(
                 size=17 if selected else 11,
                 color=color,
@@ -97,8 +92,49 @@ def station_map(a, b, c):
             ),
             hovertemplate="%{customdata}<extra></extra>",
         )
-    f.update_xaxes(visible=False, range=[115.82, 117.02], fixedrange=True)
-    f.update_yaxes(visible=False, range=[39.815, 40.37], fixedrange=True)
+    f.update_xaxes(visible=False, fixedrange=True, range=[115.95, 116.95])
+    f.update_yaxes(
+        visible=False,
+        fixedrange=True,
+        range=[39.73, 40.51],
+        scaleanchor="x",
+        scaleratio=1.3,
+    )
+    f.add_annotation(
+        x=0.02, y=0.97, xref="paper", yref="paper", text="↑ N", showarrow=False
+    )
+    f.update_layout(
+        xaxis2=dict(
+            domain=[0.76, 1], range=[115.3, 117.7], visible=False, fixedrange=True
+        ),
+        yaxis2=dict(
+            domain=[0.66, 1], range=[39.35, 41.15], visible=False, fixedrange=True
+        ),
+    )
+    for ring in districts.values():
+        x, y = zip(*ring)
+        f.add_scatter(
+            x=x,
+            y=y,
+            xaxis="x2",
+            yaxis="y2",
+            mode="lines",
+            fill="toself",
+            fillcolor=c["card"],
+            line=dict(width=0.7, color=c["ink"]),
+            hoverinfo="skip",
+        )
+    f.add_shape(
+        type="rect",
+        xref="x2",
+        yref="y2",
+        x0=115.95,
+        x1=116.95,
+        y0=39.73,
+        y1=40.51,
+        line_color=c["a"],
+        line_width=2,
+    )
     return f
 
 
@@ -174,11 +210,8 @@ def shares(rows, a, b, c):
             orientation="h",
             name=name,
             marker_color=color,
-            
-            insidetextfont=dict(
-                color=c["ink"] if k == 2 else c["card"],
-            ),
-            text=[f"{v:.0f}%" if v and v > 10 else "" for v in pct],
+            marker_pattern_shape="/" if c["patterns"] and k == 3 else "",
+            texttemplate="%{x:.0f}%",
             textposition="inside",
             hovertemplate="%{y} · %{x:.1f}%",
         )
@@ -187,3 +220,77 @@ def shares(rows, a, b, c):
     f.update_yaxes(autorange="reversed")
     return f
 
+
+def scatter(days, pol, name, c):
+    f = chart(c, 365)
+    f.add_scatter(
+        x=days.TEMP,
+        y=days.B,
+        customdata=days.index.strftime("%Y-%m-%d"),
+        mode="markers",
+        marker=dict(color=c["b"], size=8, opacity=0.75),
+        hovertemplate="%{customdata}<br>%{x} °C · %{y} µg/m³<extra></extra>",
+    )
+    f.update_layout(dragmode="select")
+    f.update_xaxes(title=f"Temperature at {name} (°C)")
+    f.update_yaxes(title=f"{pol} (µg/m³)")
+    return f
+
+def gold_profile(rows, season, focus_hour, c):
+    """Plot the historical hourly profile for one station and pollutant."""
+    fig = chart(c, height=365)
+
+    # Give each season a distinct line style.
+    season_styles = {
+        "Spring": "solid",
+        "Summer": "dash",
+        "Autumn": "dashdot",
+        "Winter": "dot",
+    }
+
+    for season_name, line_style in season_styles.items():
+        # Sort by hour so the line connects from midnight to 23:00.
+        profile = rows[rows["season"] == season_name].sort_values("hour")
+        highlighted = season == "All seasons" or season == season_name
+
+        # Pass the quartiles and coverage counts to the hover label.
+        hover_values = profile[
+            [
+                "q1_concentration",
+                "q3_concentration",
+                "valid_readings",
+                "expected_readings",
+                "coverage_pct",
+            ]
+        ].to_numpy()
+
+        fig.add_trace(
+            go.Scatter(
+                x=profile["hour"],
+                y=profile["median_concentration"],
+                name=season_name,
+                mode="lines",
+                line=dict(
+                    color=c["a"] if highlighted else c["ink"],
+                    dash=line_style,
+                    width=3 if highlighted else 2,
+                ),
+                opacity=1 if highlighted else 0.55,
+                customdata=hover_values,
+                hovertemplate=(
+                    f"{season_name} · %{{x:02.0f}}:00"
+                    "<br>Median: %{y:.1f} µg/m³"
+                    "<br>Middle 50%: %{customdata[0]:.1f}–%{customdata[1]:.1f} µg/m³"
+                    "<br>Readings: %{customdata[2]:.0f} / %{customdata[3]:.0f}"
+                    "<br>Coverage: %{customdata[4]:.1f}%"
+                    "<extra></extra>"
+                ),
+            )
+        )
+
+    # Mark the hour selected in the dashboard controls.
+    fig.add_vline(x=focus_hour, line_dash="dot", line_color=c["ink"])
+    fig.update_xaxes(title_text="Hour of day", range=[0, 23], dtick=3)
+    fig.update_yaxes(title_text="Median concentration (µg/m³)")
+
+    return fig
