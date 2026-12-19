@@ -5,20 +5,20 @@ ROOT = Path(__file__).resolve().parent.parent
 POLLUTANTS = ["PM2.5", "PM10", "SO2", "NO2", "CO", "O3"]
 SEASONS = ["Spring", "Summer", "Autumn", "Winter"]
 STATIONS = {
-    "Aotizhongxin": (116.407, 40.003),
-    "Changping": (116.230, 40.195),
-    "Dingling": (116.170, 40.287),
-    "Dongsi": (116.434, 39.952),
-    "Guanyuan": (116.361, 39.943),
-    "Gucheng": (116.225, 39.928),
-    "Huairou": (116.644, 40.394),
-    "Nongzhanguan": (116.473, 39.972),
-    "Shunyi": (116.720, 40.144),
-    "Tiantan": (116.434, 39.875),
-    "Wanliu": (116.315, 39.993),
-    "Wanshouxigong": (116.366, 39.867),
+    "Aotizhongxin": (116.397, 39.982),
+    "Changping": (116.23, 40.217),
+    "Dingling": (116.22, 40.292),
+    "Dongsi": (116.417, 39.929),
+    "Guanyuan": (116.339, 39.929),
+    "Gucheng": (116.184, 39.914),
+    "Huairou": (116.628, 40.328),
+    "Nongzhanguan": (116.461, 39.937),
+    "Shunyi": (116.655, 40.127),
+    "Tiantan": (116.407, 39.886),
+    "Wanliu": (116.287, 39.987),
+    "Wanshouxigong": (116.352, 39.878),
 }
-columns = ["timestamp", "station", "month", "year", "hour", "TEMP"] + POLLUTANTS
+columns = ["timestamp", "station", "month", "year", "hour", "TEMP", "WSPM", "PRES", "RAIN"] + POLLUTANTS
 data = pd.read_csv(
     ROOT / "Data/silver/beijing_air_quality_clean.csv",
     usecols=columns,
@@ -40,6 +40,9 @@ data["season"] = data.month.map(
         2: "Winter",
     }
 )
+data = data.sort_values(["station", "timestamp"])
+data["season_id"] = data.month % 12 // 3
+data["site_id"] = data.station.map(dict(zip(STATIONS, range(len(STATIONS)))))
 overview = data.groupby("season")[POLLUTANTS].median().loc[SEASONS]
 sites = {}
 for name, rows in data.groupby("station"):

@@ -1,11 +1,11 @@
 *{box-sizing:border-box}
 body{margin:0;font:16px Arial,sans-serif}
 [hidden]{display:none!important}
-#shell{--bg:#f5f8fa;--card:white;--ink:#193648;--muted:#48606e;--line:#cbdade;--a:#007873;--b:#ae4707;--good:#16703c;--bad:#b12936;--wash:#e7f2f2;min-height:100vh;background:var(--bg);color:var(--ink)}
-#shell.dark{--bg:#101c27;--card:#172a38;--ink:#e9f4fb;--muted:#c0d2df;--line:#43596b;--a:#53daca;--b:#ffac72;--good:#83e5a5;--bad:#ff9292;--wash:#213945}
-#shell.accessible{--a:#005eaa;--b:#a64a00;--good:var(--a);--bad:var(--b)}
-#shell.dark.accessible{--a:#74c5ff;--b:#ffbf56}
-header,nav,footer,.scores,.switch label{display:flex;align-items:center}
+#shell{--bg:#f5f8fa;--card:white;--ink:#193648;--muted:#48606e;--line:#cbdade;--a:#235fa7;--b:#b44b12;--good:#16703c;--bad:#b12936;--wash:#e7f2f2;min-height:100vh;background:var(--bg);color:var(--ink)}
+#shell.dark{--bg:#101c27;--card:#172a38;--ink:#e9f4fb;--muted:#c0d2df;--line:#43596b;--a:#88baff;--b:#ffa36b;--good:#83e5a5;--bad:#ff9292;--wash:#213945}
+#shell.accessible{--a:#0072B2;--b:#a84400;--good:var(--a);--bad:var(--b)}
+#shell.dark.accessible{--a:#65c5f6;--b:#E69F00}
+header,nav,footer,.scores,.settings{display:flex;align-items:center}
 header{background:var(--card);border-bottom:1px solid var(--line);padding:0 4%;gap:22px;flex-wrap:wrap}
 header strong{font-size:22px;color:var(--a)}
 header small{display:block;font-size:12px}
@@ -14,10 +14,30 @@ a,.A,.kicker{color:var(--a);text-decoration:none;font-weight:bold}
 nav{margin:auto}
 nav a{padding:24px 18px;color:var(--muted)}
 nav .active,nav a:hover,.step:hover{color:var(--a);background:var(--wash);box-shadow:inset 0 -3px var(--a)}
-.switch label{gap:7px;cursor:pointer;font-size:14px;font-weight:bold}
-.switch input{appearance:none;cursor:pointer;background:var(--muted);width:38px;height:22px;border-radius:20px;padding:3px}
-.switch input:before{content:'';display:block;width:16px;height:16px;border-radius:50%;background:var(--card)}
-.switch input:checked{background:var(--a)}.switch input:checked:before{margin-left:16px}
+/* Keep the label and the track centred in both Dash checklist layouts. */
+.settings{gap:18px;flex-wrap:wrap}
+#shell .switch label{
+ display:inline-flex!important;align-items:center;gap:8px;position:relative;
+ min-height:36px;margin:0;padding:0;white-space:nowrap;cursor:pointer;
+ color:var(--ink);font:600 14px/1.2 Arial,sans-serif;
+}
+#shell .switch,#shell .switch .dash-options-list-option-text{
+ display:flex;align-items:center;margin:0;padding:0;color:var(--ink);
+}
+#shell .switch label::before{
+ content:"";width:38px;height:22px;border-radius:20px;flex:none;
+ background:var(--muted);
+}
+#shell .switch label::after{
+ content:"";position:absolute;left:3px;top:50%;transform:translateY(-50%);
+ width:16px;height:16px;border-radius:50%;background:var(--card);
+}
+#shell .switch label:has(input:checked)::before{background:var(--a)}
+#shell .switch label:has(input:checked)::after{left:19px}
+#shell .switch label:has(input:focus-visible){outline:2px solid var(--a);outline-offset:3px}
+#shell .switch input,#shell .switch .dash-options-list-option-wrapper{
+ position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;
+}
 main{width:93%;max-width:1530px;margin:auto;padding:20px 0}
 h1{font-size:clamp(23px,2vw,32px);max-width:1170px;margin:12px 0;letter-spacing:-.6px}
 h2{font-size:20px;margin:6px 0}
@@ -32,10 +52,12 @@ article{min-width:0;background:var(--card);padding:18px 22px;border:1px solid va
 .note{padding:15px;background:var(--wash);border-left:3px solid var(--a)}
 #filters{grid-template-columns:repeat(6,1fr) auto;align-items:end;gap:12px;background:var(--wash);padding:12px;margin-bottom:12px}
 #filters>div{min-width:0}#filters label,#coverage{font-size:14px;font-weight:bold;display:block;margin-bottom:5px}
+#filters{position:relative;z-index:5}
 #filters .Select-control,#filters .Select-menu-outer,#filters .Select-menu,#filters .Select-value{background:var(--card);border-color:var(--line)}
+#filters .Select-arrow{border-top-color:var(--ink)}
 #filters .Select-value-label,#filters .VirtualizedSelectOption{color:var(--ink)!important}
 #filters .VirtualizedSelectFocusedOption{background:var(--wash)}
-button,footer a{border:1px solid var(--a);padding:9px 16px;font-weight:bold;background:var(--a);color:var(--card);border-radius:4px;cursor:pointer}
+#reset,footer a{border:1px solid var(--a);padding:9px 16px;font-weight:bold;background:var(--a);color:var(--card);border-radius:4px;cursor:pointer}
 .scores,footer{justify-content:space-between;border-top:1px solid var(--line);padding:18px 0}
 .scores{border-bottom:1px solid var(--line);margin-bottom:20px}
 .scores>div:last-child{text-align:right}
@@ -57,3 +79,34 @@ td:first-child,th:first-child{text-align:left}
 #weather,#shares{height:365px}
 #gap{height:245px}
 #months{height:300px}
+
+
+/* Dash 4 mounts the open menu outside the app container. */
+body:has(#shell.dark){
+ --Dash-Text-Strong:#e9f4fb;--Dash-Text-Weak:#c0d2df;
+ --Dash-Fill-Inverse-Strong:#172a38;--Dash-Fill-Interactive-Weak:#31495f;
+ --Dash-Stroke-Strong:#92aabf;--Dash-Stroke-Weak:#526d81;
+ --Dash-Text-Primary:#88baff;--Dash-Fill-Primary-Hover:#34506a;
+}
+#shell #filters button.dash-dropdown{
+ width:100%;color:var(--ink);background:var(--card);border:1px solid var(--muted);
+ font:15px Arial,sans-serif;min-height:36px;
+}
+#filters .dash-dropdown-trigger,#filters .dash-dropdown-value,
+#filters .dash-dropdown-trigger-icon,#target label,#target .dash-options-list-option-text{color:var(--ink)}
+#filters .dash-dropdown-value-item{color:var(--ink);background:transparent}
+#target input{accent-color:var(--a)}
+body:has(#shell.dark) .dash-dropdown-content,
+body:has(#shell.dark) .dash-dropdown-options{background:#172a38;color:#e9f4fb}
+body:has(#shell.dark) .dash-dropdown-option{background:#172a38;color:#e9f4fb}
+body:has(#shell.dark) .dash-dropdown-option:is(:hover,[aria-selected="true"],[data-highlighted]){background:#34506a}
+@media(max-width:1250px){
+ header{gap:12px;padding:0 2%}nav a{padding:21px 12px}.settings{gap:12px}
+}
+@media(max-width:1100px){header{padding:10px 3%}nav a{padding:10px}}
+@media(max-width:690px){#shell .switch label{font-size:13px}nav a{padding:8px 5px}}
+header small{color:var(--muted)}
+#shell .switch .dash-options-list-option-text *{color:inherit}
+#shell #target label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+#shell #target input{margin:0}
+footer{justify-content:flex-end}

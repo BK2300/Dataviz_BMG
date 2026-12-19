@@ -1,12 +1,12 @@
-from random import sample
-from dash import Dash, Input, Output, State, ctx, dcc, html, no_update
-from dash.exceptions import PreventUpdate
+from dash import Dash, Input, Output, State, dcc, html
+import numpy as np
+import models
 import charts
 from measurements import POLLUTANTS, STATIONS, SEASONS, compare, matched
 
 app = Dash(__name__, title="Beijing Air")
 pages = ["Overview", "Where", "When", "What", "Explore"]
-defaults = ["Dingling", "Tiantan", "PM2.5", "All seasons", "All years", 15]
+defaults = ["Aotizhongxin", "Changping", "PM2.5", "All seasons", "All years", 15]
 ids = ["first", "second", "pollutant", "season", "year", "hour"]
 options = [
     list(STATIONS),
@@ -82,7 +82,8 @@ for key, label, values, default in zip(ids, labels, options, defaults):
             [
                 html.Label(label, htmlFor=key),
                 dcc.Dropdown(
-                    values, default, id=key, clearable=False, searchable=False
+                    values, default, id=key, clearable=False, searchable=False,
+                    maxHeight=440 if key in ("first", "second") else 260,
                 ),
             ]
         )
@@ -90,13 +91,7 @@ for key, label, values, default in zip(ids, labels, options, defaults):
 
 overview = section(
     "Overview",
-    html.Strong("BEIJING, CHINA   /   MARCH 2013 – FEBRUARY 2017", className="kicker"),
-    html.H1(
-        "How did hourly concentrations of six air pollutants (PM2.5, PM10, SO₂, NO₂, CO, and O₃) vary by time of day, season, and monitoring station in Beijing from March 2013 through February 2017?"
-    ),
-    html.P(
-        "Explore four years of hourly observations from 12 monitoring sites. Start with fine particles (PM2.5) or choose a different pollutant on the next page."
-    ),
+    html.H1("How did air pollution vary across Beijing and over time?"),
     grid(
         card(
             html.H2("Which seasons had the highest medians?"),
@@ -112,11 +107,7 @@ overview = section(
             ),
         ),
         card(
-            html.H2("Follow the measurements"),
-            html.P(
-                "PM2.5 had similar medians in spring and winter. Did individual stations follow that pattern?",
-                className="note",
-            ),
+            html.H2("Explore the data"),
             *[
                 html.A([html.B(n + " →"), html.P(t)], href="#" + n, className="step")
                 for n, t in zip(
@@ -125,7 +116,7 @@ overview = section(
                         "Compare two monitoring sites.",
                         "Check how the gap changed by hour.",
                         "Compare all six pollutants.",
-                        "Explore temperature on the same dates.",
+                        "Compare weather and pollution.",
                     ],
                 )
             ],
@@ -139,17 +130,12 @@ where = section(
     grid(
         card(
             html.H2("Beijing, China · 12 monitoring sites"),
-            html.P("Select a station on the map to replace"),
-            dcc.RadioItems(["A", "B"], "B", id="target", inline=True),
             graph("map"),
-            html.Button("Shuffle pair", id="shuffle"),
-            html.Small(" Approximate sites · Zhang et al., Table S1 · DataV districts"),
         ),
         card(
             html.Div(id="scores"),
             html.H2("Across the day"),
             graph("daily"),
-            html.P(id="whereNote", className="note"),
         ),
     ),
 )
@@ -174,7 +160,7 @@ what = section(
     html.H1("Did other pollutants follow the same pattern?"),
     grid(
         card(
-            html.H2("Which station measured more?"),
+            html.H2("Share of days with higher readings"),
             html.P(
                 "Share of paired dates at the focus hour. Grey indicates equal readings."
             ),
@@ -183,32 +169,19 @@ what = section(
         card(
             html.H2("Median readings · µg/m³"),
             html.Div(id="numbers"),
-            html.P(
-                "Compare stations within each row. Each pollutant uses its own paired dates.",
-                className="note",
-            ),
         ),
     ),
 )
 explore = section(
     "Explore",
-    html.H1("How did readings vary with temperature?"),
+    html.H1("How does air pollution vary with the weather?"),
+    dcc.Dropdown(options=[{"label": label, "value": key} for key, label in models.WEATHER.items()],
+                 value="TEMP", clearable=False, id="variable", style={"maxWidth": "250px"}),
     grid(
-        card(
-            html.H2(id="weatherTitle"),
-            html.P(
-                "Drag a box around points to compare the same dates at both sites. Double-click to clear."
-            ),
-            graph("weather"),
-        ),
-        card(
-            html.H2("Median readings · µg/m³"),
-            html.Div(id="selection"),
-            html.P(
-                "Temperature is measured for station B. A relationship in these observations does not establish cause.",
-                className="note",
-            ),
-        ),
+        card(html.H2(id="weatherTitle"), graph("weather"),
+             html.Small("Select a point to explain the model estimate.")),
+        card(html.H2(id="explainTitle"), html.Div(id="comparison"), graph("waterfall"),
+             html.Details([html.Summary("Model details"), html.P(id="modelInfo")])),
     ),
 )
 app.layout = html.Div(
@@ -220,8 +193,10 @@ app.layout = html.Div(
                     [html.Strong("Beijing Air"), html.Small("Mar 2013 – Feb 2017")]
                 ),
                 html.Nav([nav(n) for n in pages]),
-                switch("dark", "Dark mode"),
-                switch("accessible", "Colorblind mode"),
+                html.Div(
+                    [switch("dark", "Dark mode"), switch("accessible", "Colorblind mode")],
+                    className="settings",
+                ),
             ]
         ),
         html.Main(
@@ -239,9 +214,6 @@ app.layout = html.Div(
                 explore,
                 html.Footer(
                     [
-                        html.Small(
-                            "UCI · Beijing Multi-Site Air Quality · Historical observations"
-                        ),
                         html.A(id="next"),
                     ]
                 ),
@@ -278,30 +250,10 @@ def navigate(fragment):
 @app.callback(
     [Output(k, "value") for k in ids],
     Input("reset", "n_clicks"),
-    Input("shuffle", "n_clicks"),
-    Input("map", "clickData"),
-    State("target", "value"),
-    State("first", "value"),
-    State("second", "value"),
     prevent_initial_call=True,
 )
-def choose(reset, shuffle, point, target, a, b):
-    if ctx.triggered_id == "reset":
-        return defaults
-    if ctx.triggered_id == "shuffle":
-        return sample(list(STATIONS), 2) + [no_update] * 4
-    if not point:
-        raise PreventUpdate
-    site = point["points"][0].get("customdata")
-    if site not in STATIONS:
-        raise PreventUpdate
-    if site in (a, b):
-        if (target == "A" and site == a) or (target == "B" and site == b):
-            raise PreventUpdate
-        return [b, a] + [no_update] * 4
-    return [site if target == "A" else a, site if target == "B" else b] + [
-        no_update
-    ] * 4
+def reset_filters(clicks):
+    return defaults
 
 
 @app.callback(
@@ -317,27 +269,29 @@ def theme(dark, accessible):
     ]
 
 
+@app.callback(
+    Output("first", "options"),
+    Output("second", "options"),
+    Input("first", "value"),
+    Input("second", "value"),
+)
+def available_stations(first, second):
+    return [s for s in STATIONS if s != second], [s for s in STATIONS if s != first]
+
+
 def value(x):
     if x != x:
         return "—"
     return f"{x:,.1f}".removesuffix(".0")
 
 
-def weather_data(a, b, pol, h):
-    paired = matched(a, b, pol)
-    days = paired[paired.index.hour == h].copy()
-    days["TEMP"] = b.TEMP.reindex(days.index)
-    return days.dropna()
-
-
 outputs = [
-    Output(k, "figure") for k in ["map", "daily", "gap", "months", "shares", "weather"]
+    Output(k, "figure") for k in ["map", "daily", "gap", "months", "shares"]
 ]
 outputs += [
     Output(k, "children")
-    for k in ["coverage", "scores", "whereNote", "gapTitle", "numbers", "weatherTitle"]
+    for k in ["coverage", "scores", "gapTitle", "numbers"]
 ]
-outputs.append(Output("weather", "selectedData"))
 inputs = [Input(k, "value") for k in ids]
 
 
@@ -381,11 +335,6 @@ def refresh(first, second, pol, season, year, h, dark, accessible):
             html.Div([scores[0], html.B("VS"), scores[1]], className="scores"),
         ]
     )
-    note = (
-        f"{second} measured more than {first} on {(focus.B > focus.A).sum()} of {len(focus)} paired dates at {h:02}:00."
-        if len(focus)
-        else "No paired readings for this hour."
-    )
     rows = []
     numbers = []
     for pollutant in POLLUTANTS:
@@ -401,38 +350,102 @@ def refresh(first, second, pol, season, year, h, dark, accessible):
         )
         numbers.append([pollutant, value(v.A.median()), value(v.B.median()), len(v)])
     gap, months = charts.differences(pair, c)
-    days = weather_data(a, b, pol, h)
+    daily = charts.hourly(pair, first, second, c)
+    for plot in [daily, gap, months]:
+        plot.add_vline(x=h, line_dash="dot", line_width=1, line_color=c["ink"])
+
     return [
         charts.station_map(first, second, c),
-        charts.hourly(pair, first, second, c),
+        daily,
         gap,
         months,
         charts.shares(rows, first, second, c),
-        charts.scatter(days, pol, second, c),
+
         coverage,
         summary,
-        note,
+
         f"{second} minus {first} · {pol} (µg/m³)",
         table(["Pollutant", first, second, "Days"], numbers),
-        second + " · " + title,
-        None,
+
+
     ]
 
-
 @app.callback(
-    Output("selection", "children"), [Input("weather", "selectedData")] + inputs
+    Output("weather", "figure"),
+    Output("weatherTitle", "children"),
+    Output("waterfall", "figure"),
+    Output("explainTitle", "children"),
+    Output("comparison", "children"),
+    Output("modelInfo", "children"),
+    inputs + [Input("variable", "value"), Input("weather", "clickData"),
+              Input("dark", "value"), Input("accessible", "value"), Input("url", "hash")]
 )
-def selected(selection, first, second, pol, season, year, h):
-    a, b = compare(first, second, season, year)
-    days = weather_data(a, b, pol, h)
-    chosen = days
-    if selection and "points" in selection:
-        dates = [p["customdata"] for p in selection["points"]]
-        chosen = days[days.index.strftime("%Y-%m-%d").isin(dates)]
-    rows = []
-    for label, v in [("Available", days), ("Selected", chosen)]:
-        rows.append([label, len(v), value(v.A.median()), value(v.B.median())])
-    return table(["Dates", "Days", first, second], rows)
+def explore_reading(first, second, pol, season, year, hour, variable, click, dark, accessible, fragment):
+    if fragment != "#Explore":
+        from dash.exceptions import PreventUpdate
+        raise PreventUpdate
+    c = charts.palette(dark, accessible)
+    scatter = charts.chart(c, 365)
+    waterfall = charts.chart(c, 365)
+    first_rows, second_rows = compare(first, second, season, year)
+    columns = [pol] + list(models.WEATHER)
+    first_rows = first_rows[first_rows.hour == hour].dropna(subset=columns)
+    second_rows = second_rows.dropna(subset=columns)
+    dates = first_rows.index.intersection(second_rows.index)
+    if dates.empty:
+        return scatter, "No paired readings", waterfall, "", "", ""
+
+    frames = {first: first_rows.loc[dates], second: second_rows.loc[dates]}
+    station = second
+    date = "2016-02-12"
+    if click and click["points"][0].get("customdata"):
+        station, date = click["points"][0]["customdata"]
+    if station not in frames:
+        station = first
+    available = dates.strftime("%Y-%m-%d").tolist()
+    if date not in available:
+        later = dates[dates.year >= 2016]
+        date = (later[0] if len(later) else dates[0]).strftime("%Y-%m-%d")
+    row = frames[station].iloc[available.index(date)]
+
+    for site, color, shape, dash in [(first, c["a"], "circle", "solid"),
+                                     (second, c["b"], "square", "dash")]:
+        x = frames[site][variable]
+        y = frames[site][pol]
+        scatter.add_scatter(x=x, y=y, name=site, mode="markers",
+                            marker=dict(color=color, symbol=shape, opacity=0.55),
+                            customdata=[[site, day] for day in available],
+                            hovertemplate="%{customdata[1]} · %{x} · %{y} µg/m³")
+        if len(x) >= 3 and x.nunique() > 1:
+            slope, offset = np.polyfit(x, y, 1)
+            ends = np.array([x.min(), x.max()])
+            scatter.add_scatter(x=ends, y=slope * ends + offset, mode="lines",
+                                line=dict(color=color, dash=dash), hoverinfo="skip", showlegend=False)
+    scatter.add_scatter(x=[row[variable]], y=[row[pol]], mode="markers",
+                        marker=dict(symbol="circle-open", size=16, color=c["ink"]),
+                        showlegend=False, hoverinfo="skip")
+    scatter.update_xaxes(title=models.WEATHER[variable])
+    scatter.update_yaxes(title="µg/m³", rangemode="tozero")
+
+    baseline, effects, estimate = models.explain(row, pol)
+    names = [f"{key} · {value(row[key])}" for key in models.WEATHER]
+    names += [f"Hour · {hour:02}:00", row.season, station]
+    order = np.argsort(-np.abs(effects))
+    waterfall.add_waterfall(
+        orientation="h", measure=["absolute"] + ["relative"] * 7 + ["total"],
+        y=["Baseline"] + [names[i] for i in order] + ["Estimate"],
+        x=[baseline] + [effects[i] for i in order] + [0],
+        text=[value(baseline)] + [f"{effects[i]:+.1f}" for i in order] + [value(estimate)],
+        textposition="outside", cliponaxis=False,
+        increasing_marker_color=c["b"] if accessible else "#c13e44",
+        decreasing_marker_color=c["a"] if accessible else "#23934b",
+        totals_marker_color=c["a"], connector_line_color=c["grid"])
+    waterfall.update_yaxes(autorange="reversed")
+    waterfall.update_layout(margin_r=65, margin_l=55)
+    summary = f"Estimated {value(estimate)} · Measured {value(row[pol])} µg/m³"
+    info = "Random forest trained on March 2013 – December 2015. SHAP explains the estimate, not causation."
+    return (scatter, f"{pol} · {hour:02}:00 · {len(dates)} paired days", waterfall,
+            f"SHAP · {station} · {date}", summary, info)
 
 
 if __name__ == "__main__":
