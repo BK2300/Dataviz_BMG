@@ -44,23 +44,3 @@ We divided our work into three stages.
 - **Gold** – Feature engineering and data aggregation to prepare the data for visualization.
 
 We also experimented with Explainable AI (XAI) using a Random Forest model. A SHAP waterfall plot shows how individual features contribute to the model's estimate.
-
-## Running the Dashboard
-
-The dashboard was built using Python, Plotly and Dash.
-
-Using Python 3.12, open a terminal in the project directory and install the required packages.
-
-```bash
-python -m pip install -r dashboard/requirements.txt
-```
-
-Start the dashboard.
-
-```bash
-python dashboard/app.py
-```
-
-Open http://127.0.0.1:8050 in your browser.
-
-The required datasets are already included in the repository, so running the notebooks beforehand is unnecessary.
