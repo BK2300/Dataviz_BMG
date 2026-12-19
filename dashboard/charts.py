@@ -19,7 +19,7 @@ def palette(dark, accessible):
         ink, grid, card = "#1b3646", "#d5e0e5", "#ffffff"
         if accessible:
             a, b = "#005eaa", "#a64a00"
-    return dict(a=a, b=b, ink=ink, grid=grid, card=card, patterns=accessible)
+    return dict(a=a, b=b, ink=ink, grid=grid, card=card, patterns=accessible, dark=dark)
 
 
 def chart(c, height=300):
@@ -41,7 +41,11 @@ def chart(c, height=300):
 
 def seasonal(pol, c):
     v = overview[pol]
-    colors = [c["a"] if x == v.max() else c["grid"] for x in v]
+    colors = ["#369452", "#eab729", "#db661b", "#428ad6"]
+    if c["dark"]:
+        colors = ["#74ce83", "#ffda50", "#ff923f", "#81c5ff"]
+    if c["patterns"]:
+        colors = [c["ink"] if x == v.max() else c["grid"] for x in v]
     f = chart(c, 175)
     f.add_bar(
         x=v.index,
@@ -53,7 +57,11 @@ def seasonal(pol, c):
         hovertemplate="%{x} · %{y} µg/m³<extra></extra>",
     )
     if c["patterns"]:
-        f.update_traces(marker_pattern_shape=["/" if x == v.max() else "" for x in v])
+        f.update_traces(
+            marker_pattern_shape=["" if x == v.max() else "/" for x in v],
+            marker_pattern_fgcolor=c["ink"],
+            marker_pattern_fillmode="overlay",
+        )
     f.update_yaxes(visible=False, range=[0, v.max() * 1.25])
     return f
 
@@ -140,6 +148,7 @@ def station_map(a, b, c):
 
 def hourly(pair, a, b, c):
     f = chart(c, 276)
+    f.update_layout(legend_yanchor="bottom", legend_y=1.05, margin_t=52)
     v = pair.groupby(pair.index.hour).median().reindex(range(24))
     for key, name, color, style, symbol in [
         ("A", a, c["a"], "solid", "circle"),
@@ -202,6 +211,7 @@ def differences(pair, c):
 
 def shares(rows, a, b, c):
     f = chart(c, 355)
+    f.update_layout(legend_yanchor="bottom", legend_y=1.05, legend_traceorder="normal", margin_t=55)
     for k, name, color in [(1, a, c["a"]), (2, "Tie", c["grid"]), (3, b, c["b"])]:
         pct = [100 * r[k] / r[4] if r[4] else None for r in rows]
         f.add_bar(
@@ -210,9 +220,11 @@ def shares(rows, a, b, c):
             orientation="h",
             name=name,
             marker_color=color,
-            marker_pattern_shape="/" if c["patterns"] and k == 3 else "",
             texttemplate="%{x:.0f}%",
             textposition="inside",
+            textangle=0,
+            insidetextanchor="middle",
+            insidetextfont_color=c["ink"] if k == 2 else ("#102332" if c["dark"] else "#ffffff"),
             hovertemplate="%{y} · %{x:.1f}%",
         )
     f.update_layout(barmode="stack", uniformtext=dict(minsize=11, mode="hide"))
