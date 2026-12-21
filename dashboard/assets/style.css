@@ -81,7 +81,6 @@ td:first-child,th:first-child{text-align:left}
 #months{height:300px}
 
 
-/* Dash 4 mounts the open menu outside the app container. */
 body:has(#shell.dark){
  --Dash-Text-Strong:#e9f4fb;--Dash-Text-Weak:#c0d2df;
  --Dash-Fill-Inverse-Strong:#172a38;--Dash-Fill-Interactive-Weak:#31495f;
