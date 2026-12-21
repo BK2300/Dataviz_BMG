@@ -10,15 +10,15 @@ districts = json.loads(
 
 def palette(dark, accessible):
     if dark:
-        a, b = "#53daca", "#ffac72"
+        a, b = "#88baff", "#ffa36b"
         ink, grid, card = "#e9f4fb", "#43596b", "#172a38"
         if accessible:
-            a, b = "#74c5ff", "#ffbf56"
+            a, b = "#65c5f6", "#E69F00"
     else:
-        a, b = "#007873", "#ae4707"
-        ink, grid, card = "#1b3646", "#d5e0e5", "#ffffff"
+        a, b = "#235fa7", "#b44b12"
+        ink, grid, card = "#193648", "#cbdade", "#ffffff"
         if accessible:
-            a, b = "#005eaa", "#a64a00"
+            a, b = "#0072B2", "#a84400"
     return dict(a=a, b=b, ink=ink, grid=grid, card=card, patterns=accessible, dark=dark)
 
 
@@ -62,7 +62,21 @@ def seasonal(pol, c):
             marker_pattern_fgcolor=c["ink"],
             marker_pattern_fillmode="overlay",
         )
-    f.update_yaxes(visible=False, range=[0, v.max() * 1.25])
+    colour = c["ink"].replace("#", "%23")
+    triangle = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" '
+        f'fill="none" stroke="{colour}" stroke-width="1.5" stroke-linejoin="round">'
+        '<path d="M8 1.5 15 14H1Z"/><path d="M8 6V10M8 11V12.5"/></svg>'
+    )
+    for index, median in enumerate(v):
+        if median == v.max():
+            f.add_layout_image(
+                source="data:image/svg+xml," + triangle, xref="paper", yref="paper",
+                x=(index + 0.5) / len(v), y=0.98, sizex=0.18, sizey=0.14,
+                xanchor="center", yanchor="top",
+            )
+    f.update_layout(margin_t=4)
+    f.update_yaxes(visible=False, range=[0, v.max() * 1.43])
     return f
 
 
@@ -292,7 +306,7 @@ def gold_profile(rows, season, focus_hour, c):
                 hovertemplate=(
                     f"{season_name} · %{{x:02.0f}}:00"
                     "<br>Median: %{y:.1f} µg/m³"
-                    "<br>Middle 50%: %{customdata[0]:.1f}–%{customdata[1]:.1f} µg/m³"
+                    "<br>Middle 50%: %{customdata[0]:.1f} to %{customdata[1]:.1f} µg/m³"
                     "<br>Readings: %{customdata[2]:.0f} / %{customdata[3]:.0f}"
                     "<br>Coverage: %{customdata[4]:.1f}%"
                     "<extra></extra>"

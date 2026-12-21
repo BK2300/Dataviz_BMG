@@ -121,7 +121,7 @@ def legend_label(pol, visible):
 
 def station_card():
     options = [{"label": bar_names[p] + " · High to low", "value": p} for p in POLLUTANTS]
-    options.append({"label": "Station · A–Z", "value": "station"})
+    options.append({"label": "Station · A to Z", "value": "station"})
     row = {"display": "flex", "alignItems": "center", "flexWrap": "wrap",
            "justifyContent": "space-between", "gap": "12px"}
     buttons = [
@@ -133,7 +133,7 @@ def station_card():
         html.Div([
             html.Div([
                 html.H2("Which stations had the highest median concentrations?"),
-                html.P("Beijing · March 2013 – February 2017 · Median in µg/m³"),
+                html.P("Beijing · March 2013 to February 2017 · Median in µg/m³"),
             ]),
             html.Div([
                 html.Label("Sort by", htmlFor="stationSort"),
@@ -176,7 +176,7 @@ overview = section(
         card(
             html.H2("Explore the data"),
             *[
-                html.A([html.B(n + " →"), html.P(t)], href="#" + n, className="step")
+                html.A([html.B(n), html.P(t, style={"fontWeight": "normal"})], href="#" + n, className="step")
                 for n, t in zip(
                     pages[1:],
                     [
@@ -272,7 +272,7 @@ app.layout = html.Div(
         html.Header(
             [
                 html.Div(
-                    [html.Strong("Beijing Air"), html.Small("Mar 2013 – Feb 2017")]
+                    [html.Strong("Beijing Air"), html.Small("Mar 2013 to Feb 2017")]
                 ),
                 html.Nav([nav(n) for n in pages]),
                 html.Div(
@@ -363,7 +363,7 @@ def available_stations(first, second):
 
 def value(x):
     if x != x:
-        return "—"
+        return "N/A"
     return f"{x:,.1f}".removesuffix(".0")
 
 
@@ -395,7 +395,7 @@ def refresh(first, second, pol, season, year, h, dark, accessible):
     med = focus.median()
     scores = []
     for label, name, x, y in [("A", first, med.A, med.B), ("B", second, med.B, med.A)]:
-        tag = "Equal" if x == y else "—"
+        tag = "Equal" if x == y else "N/A"
         if x > y:
             tag = "▲ Higher"
         if x < y:
@@ -525,7 +525,7 @@ def explore_reading(first, second, pol, season, year, hour, variable, click, dar
     waterfall.update_yaxes(autorange="reversed")
     waterfall.update_layout(margin_r=65, margin_l=55)
     summary = f"Estimated {value(estimate)} · Measured {value(row[pol])} µg/m³"
-    info = "Random forest trained on March 2013 – December 2015. SHAP explains the estimate, not causation."
+    info = "Random forest trained on March 2013 to December 2015. SHAP explains the estimate, not causation."
     return (scatter, f"{pol} · {hour:02}:00 · {len(dates)} paired days", waterfall,
             f"SHAP · {station} · {date}", summary, info)
 
