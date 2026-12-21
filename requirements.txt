@@ -1,6 +1,9 @@
 dash==3.3.0
 plotly==6.5.0
 pandas==2.2.3
-
 numpy==2.3.5
 scikit-learn==1.8.0
+matplotlib==3.10.8
+seaborn==0.13.2
+ipython>=8
+ipykernel>=6
