@@ -2,7 +2,7 @@
 This is the repository for Team Greasy Big Mac
 (Data virsualization exam)
 
-<img width="1377" height="1506" alt="image" src="https://github.com/user-attachments/assets/015ae4a2-050d-4e18-96c5-bd16777d9f9f" />
+<img width="1000" height="1200" alt="image" src="https://github.com/user-attachments/assets/015ae4a2-050d-4e18-96c5-bd16777d9f9f" />
 
 # Beijing Air Quality Explorer
 
