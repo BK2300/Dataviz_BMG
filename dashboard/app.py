@@ -1,8 +1,8 @@
-from dash import Dash, Input, Output, State, dcc, html
+from dash import Dash, ctx, Input, Output, State, dcc, html
 import numpy as np
 import models
 import charts
-from measurements import POLLUTANTS, STATIONS, SEASONS, compare, matched, gold_profiles
+from measurements import data, POLLUTANTS, STATIONS, SEASONS, compare, matched, gold_profiles
 
 app = Dash(__name__, title="Beijing Air")
 pages = ["Overview", "Where", "When", "What", "Explore"]
@@ -89,6 +89,73 @@ for key, label, values, default in zip(ids, labels, options, defaults):
         )
     )
 
+station_medians = data.groupby("station")[POLLUTANTS].median()
+station_peaks = station_medians.max()
+relative_widths = station_medians / station_peaks
+bar_colours = dict(zip(POLLUTANTS, ["#245590", "#7251AC", "#CF91C6", "#F2A65D", "#F3D877", "#46C6CB"]))
+bar_names = dict(zip(POLLUTANTS, ["PM2.5", "PM10", "SO₂", "NO₂", "CO", "O₃"]))
+bar_button = {"background": "none", "border": "none", "cursor": "pointer",
+              "font": "15px Arial", "padding": "5px 2px", "color": "var(--ink)"}
+
+
+def warning_symbol(light=False):
+    colour = "white" if light else "%23102234"
+    icon = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" '
+        f'fill="none" stroke="{colour}" stroke-width="1.5" stroke-linejoin="round">'
+        '<path d="M8 1.5 15 14H1Z"/><path d="M8 6V10M8 11V12.5"/></svg>'
+    )
+    return html.Img(src="data:image/svg+xml," + icon, alt="Highest median",
+                    style={"width": "14px", "verticalAlign": "-2px"})
+
+
+def legend_label(pol, visible):
+    circle = html.Span(style={
+        "display": "inline-block", "width": "14px", "height": "14px",
+        "borderRadius": "50%", "marginRight": "7px", "verticalAlign": "-2px",
+        "background": bar_colours[pol] if visible else "transparent",
+        "border": "2px solid " + bar_colours[pol],
+    })
+    return [circle, bar_names[pol] if visible else html.S(bar_names[pol])]
+
+
+def station_card():
+    options = [{"label": bar_names[p] + " · High to low", "value": p} for p in POLLUTANTS]
+    options.append({"label": "Station · A–Z", "value": "station"})
+    row = {"display": "flex", "alignItems": "center", "flexWrap": "wrap",
+           "justifyContent": "space-between", "gap": "12px"}
+    buttons = [
+        html.Button(legend_label(p, True), id="toggle-" + p.replace(".", ""),
+                    style=bar_button, n_clicks=0) for p in POLLUTANTS
+    ]
+    return html.Article([
+        dcc.Store(id="visibleBars", data=POLLUTANTS),
+        html.Div([
+            html.Div([
+                html.H2("Which stations had the highest median concentrations?"),
+                html.P("Beijing · March 2013 – February 2017 · Median in µg/m³"),
+            ]),
+            html.Div([
+                html.Label("Sort by", htmlFor="stationSort"),
+                dcc.Dropdown(options, "PM2.5", id="stationSort", searchable=False,
+                             clearable=False, style={"width": "188px", "color": "#193648"}),
+            ], style=row),
+        ], style=row),
+        html.Div([
+            html.Div(buttons, style={**row, "gap": "8px 20px"}),
+            html.Button("Show all", id="showBars", n_clicks=0,
+                        style={**bar_button, "color": "var(--a)"}),
+        ], style={**row, "borderBlock": "1px solid var(--line)", "padding": "10px 0"}),
+        html.Div(html.Div(id="stationRows", style={"minWidth": "900px"}),
+                 style={"overflowX": "auto", "padding": "14px 0"}),
+        html.Div([
+            html.B(id="barKey", style={"marginRight": "16px"}),
+            html.Span(id="barNote", style={"color": "var(--muted)"}),
+        ], style={"borderTop": "1px solid var(--line)", "paddingTop": "14px",
+                  "fontSize": "14px", "lineHeight": "1.5"}),
+    ], style={"marginTop": "18px"})
+
+
 overview = section(
     "Overview",
     html.H1("How did air pollution vary across Beijing and over time?"),
@@ -122,6 +189,7 @@ overview = section(
             ],
         ),
     ),
+    station_card(),
 )
 
 where = section(
@@ -486,6 +554,75 @@ def refresh_gold_profile(first, second, pollutant, season, hour, side, dark, acc
     colors = charts.palette(dark, accessible)
     title = f"Typical day by season · {station} · {pollutant}"
     return title, charts.gold_profile(rows, season, hour, colors)
+
+bar_buttons = ["toggle-" + p.replace(".", "") for p in POLLUTANTS]
+
+
+@app.callback(
+    [Output("visibleBars", "data"), Output("stationSort", "value"),
+     Output("stationRows", "children"), Output("barNote", "children"), Output("barKey", "children")]
+    + [Output(key, "children") for key in bar_buttons]
+    + [Output(key, "aria-pressed") for key in bar_buttons],
+    [Input("stationSort", "value"), Input("showBars", "n_clicks"), Input("dark", "value")]
+    + [Input(key, "n_clicks") for key in bar_buttons],
+    State("visibleBars", "data"),
+)
+def compare_stations(sort_by, show_all, dark, *args):
+    visible = list(args[-1])
+    clicked = ctx.triggered_id
+    if clicked == "showBars":
+        visible = POLLUTANTS.copy()
+    elif clicked in bar_buttons:
+        pol = POLLUTANTS[bar_buttons.index(clicked)]
+        if pol in visible:
+            visible.remove(pol)
+        else:
+            visible.append(pol)
+        if not visible:
+            visible = POLLUTANTS.copy()
+        if sort_by == pol and pol not in visible:
+            sort_by = visible[0]
+    elif sort_by in POLLUTANTS and sort_by not in visible:
+        visible.append(sort_by)
+
+    order = [p for p in POLLUTANTS if p in visible]
+    stations = station_medians
+    if sort_by in order:
+        stations = stations.sort_values(sort_by, ascending=False, kind="stable")
+        order.remove(sort_by)
+        order.insert(0, sort_by)
+
+    # Scale each pollutant separately, then fit the longest stack to the chart.
+    widths = relative_widths[order]
+    scale = 100 / widths.sum(axis=1).max()
+    rows = []
+    for station in stations.index:
+        parts = []
+        for pol in order:
+            median = stations.at[station, pol]
+            label = f"{median:,.1f}".removesuffix(".0")
+            if median == station_peaks[pol]:
+                label = html.B([warning_symbol(pol in ["PM2.5", "PM10"]), " ", label])
+            parts.append(html.Div(label, title=f"{station} · {bar_names[pol]} · {median:g} µg/m³",
+                style={
+                    "width": f"{widths.at[station, pol] * scale}%",
+                    "background": bar_colours[pol], "borderRight": "1px solid var(--card)",
+                    "color": "white" if pol in ["PM2.5", "PM10"] else "#102234",
+                    "textAlign": "center", "fontSize": "14px", "lineHeight": "32px",
+                }))
+        rows.append(html.Div([
+            html.Span(station, style={"width": "144px", "textAlign": "right",
+                                      "paddingRight": "18px", "fontSize": "15px"}),
+            html.Div(parts, style={"display": "flex", "flex": "1"}),
+        ], style={"display": "flex", "alignItems": "center", "padding": "4px 0"}))
+
+    note = "Compare the same colour across stations. Each pollutant has its own scale, so the total bar length has no physical unit."
+    if len(order) == 1:
+        note = f"Bar length shows the median concentration of {bar_names[order[0]]}."
+    labels = [legend_label(p, p in visible) for p in POLLUTANTS]
+    pressed = ["true" if p in visible else "false" for p in POLLUTANTS]
+    return [visible, sort_by, rows, note, [warning_symbol(dark), " Highest median"]] + labels + pressed
+
 
 if __name__ == "__main__":
     app.run(debug=False)
